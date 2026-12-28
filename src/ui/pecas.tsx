@@ -56,11 +56,11 @@ export function Foto({ caminho, nome, balde = 'fotos', classe = 'foto' }: { cami
   return <div className={`${classe} sem-foto`} role="img" aria-label={`${nome}, sem foto`}>{nome.split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase()}</div>;
 }
 
-/** A faixa do aluno, com a cor da graduação. Nas pretas, um risco por Dan. */
+/** A faixa do aluno, com a cor da graduação. Nas pretas, um risco branco por Dan. */
 export function Faixa({ g }: { g: Graduacao | null }) {
-  if (!g) return null;
+  if (!g) return <div className="faixa vaga">A faixa aparece aqui depois da aprovação</div>;
   const fundo = g.cor2 ? `linear-gradient(${g.cor} 50%, ${g.cor2} 50%)` : g.cor;
-  return <div className="faixa" style={{ background: fundo }} aria-hidden>{g.dan && <span className="dans">{Array.from({ length: g.dan }, (_, i) => <i key={i} />)}</span>}</div>;
+  return <div className="faixa" style={{ background: fundo }} role="img" aria-label={g.nome}>{g.dan && <span className="dans">{Array.from({ length: g.dan }, (_, i) => <i key={i} />)}</span>}</div>;
 }
 export function Selo({ s }: { s: string | null }) {
   const t: Record<string, [string, string]> = { em_dia: ['Em dia', 'bom'], em_atraso: ['Em atraso', 'ruim'], em_analise: ['Em análise', 'medio'], pendente: ['Aguardando professor', 'medio'],

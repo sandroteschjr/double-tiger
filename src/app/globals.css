@@ -45,11 +45,13 @@ button,input,select,textarea { font:inherit; color:inherit; }
 .cartao { border-radius:14px; overflow:hidden; background:var(--preto); border:1px solid var(--linha); }
 .cartao-topo { background:var(--laranja); color:var(--preto); display:grid; grid-template-columns:112px minmax(0,1fr); gap:16px; padding:16px; align-items:end; }
 .foto { width:112px; height:112px; object-fit:cover; border-radius:8px; background:var(--preto); }
+.trocar-foto { position:relative; display:block; width:112px; border-radius:8px; overflow:hidden; background:var(--preto); color:#fff; cursor:pointer; } .trocar-foto .foto { display:block; border-radius:0; } .trocar-foto .sem-foto { display:grid; }
+.trocar-foto span { display:grid; place-items:center; min-height:36px; font-weight:600; font-size:15px; border-top:1px solid var(--linha); } .trocar-foto input { position:absolute; inset:0; opacity:0; cursor:pointer; font-size:0; } .trocar-foto:focus-within { outline:3px solid var(--preto); outline-offset:2px; }
 .sem-foto { display:grid; place-items:center; color:var(--laranja); font:700 44px var(--titulo); }
 .cartao-topo h1 { font-size:34px; overflow-wrap:anywhere; } .cartao-topo p { font-weight:600; margin-top:6px; }
-.faixa { height:34px; position:relative; border-block:2px solid var(--fundo); }
-.faixa::after { content:''; position:absolute; inset:7px 0; border-block:1px dashed rgb(128 128 128 / .7); }
-.dans { position:absolute; z-index:1; right:0; top:0; bottom:0; width:42%; background:#c8262b; display:flex; justify-content:center; gap:5px; } .dans i { width:5px; background:#fff; }
+.faixa { height:60px; position:relative; box-shadow:inset 0 1px rgb(255 255 255 / .35); }
+.faixa.vaga { display:grid; place-items:center; padding:0 12px; color:var(--fraco); font-size:15px; text-align:center; }
+.dans { position:absolute; z-index:1; right:28px; top:1px; bottom:0; display:flex; gap:8px; } .dans i { width:7px; background:#fff; }
 .dados { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:18px 16px; margin:0; } .dados dt { color:var(--fraco); font-size:15px; } .dados dd { margin:0; font-weight:600; font-size:18px; } .dados .toda { grid-column:1/-1; }
 .selo { display:inline-block; white-space:nowrap; font-weight:600; font-size:15px; } .selo::before { content:''; display:inline-block; width:10px; height:10px; border-radius:50%; background:currentColor; margin-right:7px; }
 .selo.bom { color:var(--bom); } .selo.ruim { color:var(--ruim); } .selo.medio { color:var(--medio); } .selo.neutro { color:var(--fraco); }

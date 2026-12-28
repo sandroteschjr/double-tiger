@@ -34,11 +34,11 @@ function Cartao({ a, abrir, offline }: { a: Aluno; abrir: (x: Aberta) => void; o
   return <>
     {a.situacao === 'em_atraso' && a.pagador_sou_eu && <section className="alerta"><h2>Mensalidade em atraso</h2><Link href="/pagamento/" className="botao">Pagar agora</Link></section>}
     <article className="cartao" aria-label={`Carteirinha de ${a.nome}`}>
-      <div className="cartao-topo"><Foto caminho={a.foto_path} nome={a.nome} /><div><h1>{a.nome}</h1><p>{a.graduacao?.nome ?? 'Graduação aguardando aprovação'}</p></div></div>
-      <Faixa g={a.graduacao} />
+      <div className="cartao-topo">{offline ? <Foto caminho={a.foto_path} nome={a.nome} /> : <TrocarFoto a={a} />}<div><h1>{a.nome}</h1><p>{a.graduacao?.nome ?? 'Graduação aguardando aprovação'}</p></div></div>
       <dl className="dados"><div><dt>Nascimento</dt><dd>{data(a.nascimento)}</dd></div><div><dt>Início</dt><dd>{data(a.inicio)}</dd></div>
         <div><dt>Matrícula</dt><dd>{a.matricula ? String(a.matricula).padStart(4, '0') : 'Após aprovação'}</dd></div><div><dt>Situação</dt><dd><Selo s={ativo ? a.situacao : a.status} /></dd></div>
         <div className="toda"><dt>Local de treino</dt><dd>{a.polo ?? 'Não informado'}</dd></div></dl>
+      <Faixa g={a.graduacao} />
     </article>
     {a.status === 'pendente' && <p>Um professor vai conferir o cadastro. Você verá o resultado aqui e nos avisos.</p>}
     {a.status === 'recusado' && <section className="alerta"><h2>Cadastro recusado</h2><p>{a.motivo_recusa}</p><button className="botao" onClick={() => abrir('corrigir')}>Corrigir e enviar de novo</button></section>}
@@ -50,15 +50,29 @@ function Cartao({ a, abrir, offline }: { a: Aluno; abrir: (x: Aberta) => void; o
   </>;
 }
 
+/** A própria foto da carteirinha é o botão: tocar abre a câmera ou a galeria. */
+function TrocarFoto({ a }: { a: Aluno }) {
+  const { atualizar } = useCtx(); const [ocupado, setO] = useState(false); const [erro, setE] = useState('');
+  const enviar = async (arq?: File) => {
+    if (!arq) return; setO(true); setE('');
+    try {
+      const b = await reduzir(arq, 600, true), foto = `${a.id}/${crypto.randomUUID()}.jpg`;
+      const { error } = await sb.storage.from('fotos').upload(foto, b, { contentType: 'image/jpeg' }); if (error) throw traduzir(error);
+      await rpc('editar_aluno', { p_id: a.id, p_nome: a.nome, p_telefone: a.telefone ?? '', p_foto: foto });
+      if (a.foto_path) await sb.storage.from('fotos').remove([a.foto_path]);
+      await atualizar();
+    } catch (e) { setE((e as Error).message); } finally { setO(false); }
+  };
+  return <div><label className="trocar-foto"><Foto caminho={a.foto_path} nome={a.nome} /><span role="status">{ocupado ? 'Enviando…' : a.foto_path ? 'Trocar foto' : 'Colocar foto'}</span>
+    <input type="file" accept="image/*" disabled={ocupado} aria-label={a.foto_path ? 'Trocar foto' : 'Colocar foto'} onChange={(e) => { enviar(e.target.files?.[0]); e.target.value = ''; }} /></label>
+    {erro && <p role="alert">{erro}</p>}</div>;
+}
 function Editar({ a, fechar }: { a: Aluno; fechar: () => void }) {
-  const { atualizar } = useCtx(); const [arq, setArq] = useState<File | null>(null);
+  const { atualizar } = useCtx();
   return <Folha titulo="Editar dados" fechar={fechar}><Formulario botao="Salvar" enviar={async (f) => {
-    let foto = a.foto_path;
-    if (arq) { const b = await reduzir(arq, 600, true); foto = `${a.id}/${crypto.randomUUID()}.jpg`; const { error } = await sb.storage.from('fotos').upload(foto, b, { contentType: 'image/jpeg' }); if (error) throw traduzir(error); }
-    await rpc('editar_aluno', { p_id: a.id, p_nome: f.nome, p_telefone: f.telefone, p_foto: foto });
-    if (arq && a.foto_path) await sb.storage.from('fotos').remove([a.foto_path]);
+    await rpc('editar_aluno', { p_id: a.id, p_nome: f.nome, p_telefone: f.telefone, p_foto: a.foto_path });
     await atualizar(); fechar();
-  }}><Campo rotulo="Foto" type="file" accept="image/*" onChange={(e) => setArq(e.target.files?.[0] ?? null)} dica="Escolha uma foto de rosto. Ela será cortada em quadrado." />
+  }}>
     <Campo rotulo="Nome completo" name="nome" defaultValue={a.nome} minLength={3} required /><Campo rotulo="Telefone" name="telefone" type="tel" defaultValue={telefone(a.telefone)} />
     <p className="fraco-t">Para corrigir nascimento, início ou local, fale com seu professor.</p></Formulario></Folha>;
 }

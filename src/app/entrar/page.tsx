@@ -24,7 +24,7 @@ export default function Entrar() {
     <Acao classe="fraco" fazer={async () => { const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/' } }); if (error) throw falha(error); }}>Continuar com Google</Acao></>;
 
   return <section className="entrada">
-    <img src="/logo.webp" alt="Double Tiger" width="155" height="220" />
+    <img src="/logo.webp" alt="Double Tiger" width="175" height="220" />
     {recado && <p role="status">{recado}</p>}
     {modo === 'entrar' && <><h1>Entrar</h1>
       <Formulario key="entrar" botao="Entrar" enviar={async (f) => {

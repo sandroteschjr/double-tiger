@@ -55,12 +55,12 @@ export function Casca({ children }: { children: ReactNode }) {
   useEffect(() => { window.scrollTo(0, 0); }, [rota]);
 
   if (livre) return <main className="livre">{children}</main>;
-  if (!ctx) return <main className="livre">{erro ? <ErroTela erro={erro} tentar={atualizar} /> : <div className="abertura"><img src="/logo.webp" alt="Double Tiger" width="165" height="234" /><Carregando /></div>}</main>;
+  if (!ctx) return <main className="livre">{erro ? <ErroTela erro={erro} tentar={atualizar} /> : <div className="abertura"><img src="/logo.webp" alt="Double Tiger" width="186" height="234" /><Carregando /></div>}</main>;
   if (!ctx.perfil.termo_ok) return <main className="livre"><Termo nome={ctx.perfil.nome} pronto={atualizar} /></main>;
   const painel = rota.startsWith('/painel');
   return <C.Provider value={{ ctx, atualizar, offline }}>
     <header className="topo">
-      <Link href="/" className="marca"><img src="/logo.webp" alt="" width="31" height="44" /><b>Double Tiger</b></Link>
+      <Link href="/" className="marca"><img src="/logo.webp" alt="" width="35" height="44" /><b>Double Tiger</b></Link>
       <nav aria-label="Conta">
         {ctx.perfil.professor && <Link href={painel ? '/' : '/painel/'} className="pilula">{painel ? 'Ver como aluno' : 'Painel'}</Link>}
         <Link href="/conta/" className="conta" aria-label={ctx.avisos_novos ? `Conta e avisos, ${ctx.avisos_novos} novos` : 'Conta e avisos'}>

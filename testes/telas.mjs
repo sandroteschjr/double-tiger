@@ -34,7 +34,7 @@ try {
   // 3. Carteirinha com foto e atraso
   const [{ id, conta_id }] = await sql('select id,conta_id from alunos a where conta_id=(select id from auth.users where email=$1)', [mail]);
   const m = await mensalidade({ id: conta_id, aluno: id }, -4); await a.goto(B); await a.getByText('Mensalidade em atraso').waitFor(); 
-  await a.getByRole('button', { name: 'Editar dados' }).click(); await a.locator('input[type=file]').setInputFiles('public/icone-512.png'); await a.getByLabel('Telefone').fill('(41) 90000-0000'); await a.getByRole('button', { name: 'Salvar' }).click();
+  await a.locator('.trocar-foto input').setInputFiles('public/icone-512.png'); await a.getByText('Trocar foto').waitFor(); await a.getByRole('button', { name: 'Editar dados' }).click(); await a.getByLabel('Telefone').fill('(41) 90000-0000'); await a.getByRole('button', { name: 'Salvar' }).click();
   await a.locator('img.foto').waitFor(); await a.foto('05-carteirinha-atraso');
   await a.getByRole('button', { name: 'Pedir graduação' }).click(); await a.locator('dialog select').selectOption({ label: 'Faixa Azul' }); await a.getByRole('button', { name: 'Enviar pedido' }).click(); await a.getByText('Pedido para Faixa Azul').waitFor(); passo('carteirinha, foto e pedido de graduação');
   // 4. Pix
