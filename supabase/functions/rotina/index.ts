@@ -15,6 +15,9 @@ async function emGrupos<T>(lista: T[], n: number, f: (x: T) => Promise<unknown>)
 
 async function conferirPagamentos() {
   if (!env("MP_ACCESS_TOKEN")) return "Mercado Pago não configurado";
+  const meios = await mp("/v1/payment_methods");
+  if (meios.status === 401 || meios.status === 403) return `Mercado Pago recusou o Access Token (${meios.status})`;
+  const pix = Array.isArray(meios.j) ? meios.j.find((x: any) => x.id === "pix")?.status ?? "ausente" : `sem resposta (${meios.status})`;
   const dias = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
   const cancelados = await cancelarPendentes();
   const abertos = await banco(`pagamentos?status=in.(criando,pendente,expirado)&criado_em=gt.${dias(5)}&select=id,mp_id&limit=300`);
@@ -26,7 +29,7 @@ async function conferirPagamentos() {
     const b = await mp(`/v1/payments/search?external_reference=${g.id}`);
     if (b.ok && b.j.results?.[0]) return aplicar(b.j.results[0]);
   });
-  return { conferidos: abertos.length + antigos.length, cancelados, falhas };
+  return { pix, producao: env("MP_ACCESS_TOKEN").startsWith("APP_USR-"), conferidos: abertos.length + antigos.length, cancelados, falhas };
 }
 
 const escapar = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
