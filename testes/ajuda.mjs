@@ -10,6 +10,7 @@ export const URL_SB = s.API_URL, ANON = s.ANON_KEY, SERVICO = s.SERVICE_ROLE_KEY
 if (!/127\.0\.0\.1|localhost/.test(URL_SB)) throw new Error('Testes só rodam no ambiente local.');
 export const db = new pg.Pool({ connectionString: s.DB_URL, max: 4 });
 export const sql = async (t, p) => (await db.query(t, p)).rows;
+await sql('update configuracao set primeira_competencia=null'); // os testes valem em qualquer mês
 const op = { auth: { persistSession: false } };
 export const admin = createClient(URL_SB, SERVICO, op);
 

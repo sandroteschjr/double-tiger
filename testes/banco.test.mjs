@@ -96,6 +96,16 @@ test('quem se cadastra já vê a mensalidade do mês em atraso; família soma nu
   const u = await conta('Prévio Devedor', { email }); await u.rpc('meu_contexto'); await u.rpc('meu_contexto'); assert.equal((await ver(u)).length, 1);
 });
 
+test('cobrança que começa no mês seguinte: aparece já, sem atraso e sem o mês atual', async () => {
+  await sql("update configuracao set primeira_competencia=(date_trunc('month',app.hoje())+interval '1 month')::date");
+  try {
+    const a = await alunoAtivo(prof, 'Começa Depois'); await sql('select public.rotina_diaria()');
+    const l = await sql("select valor,status,vencimento>app.hoje() futura,competencia>app.hoje() proximo from mensalidades where pagador_id=$1", [a.id]);
+    assert.deepEqual(l, [{ valor: 10000, status: 'aberta', futura: true, proximo: true }]);
+    assert.equal((await a.rpc('meu_contexto')).alunos[0].situacao, 'em_dia');
+  } finally { await sql('update configuracao set primeira_competencia=null'); }
+});
+
 test('voucher: isenta ou desconta, respeita dono, limite e validade', async () => {
   const novo = (p) => gestor.rpc('criar_voucher', { p }); const usar = (u, m, c) => u.rpc('usar_voucher', { p_mensalidade: m, p_codigo: c });
   const a = await alunoAtivo(prof, 'Ana Voucher'), b = await alunoAtivo(prof, 'Beto Voucher'); let ma = await mensalidade(a, -4); const mb = await mensalidade(b, 4);
