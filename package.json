@@ -1,0 +1,32 @@
+{
+  "name": "double-tiger",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build && node scripts/gerar-sw.mjs",
+    "tipos": "tsc --noEmit",
+    "servir": "node scripts/servir.mjs",
+    "teste:banco": "node --test testes/banco.test.mjs",
+    "teste:pagamento": "node --test testes/pagamento.test.mjs",
+    "teste:telas": "node testes/telas.mjs",
+    "teste:email": "node --test testes/email.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^6.0.1",
+    "@fontsource/barlow-condensed": "^6.0.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "deno": "^2.9.10",
+    "pg": "^8.23.1",
+    "sharp": "^0.35.6",
+    "supabase": "^3.8.0",
+    "typescript": "^7.1.2"
+  }
+}

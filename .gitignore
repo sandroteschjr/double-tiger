@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.exemplo
+next-env.d.ts
+*.tsbuildinfo
+supabase/.temp/
+supabase/functions/.env
+testes/saida/
+telefones-professores.sql
