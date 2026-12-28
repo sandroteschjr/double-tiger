@@ -18,7 +18,8 @@ export function Cadastro({ dependente, corrigir, pronto }: { dependente: boolean
     <div className="dupla"><Campo rotulo="Nascimento" name="nascimento" type="date" max={hoje()} value={nasc} onChange={(e) => setN(e.target.value)} required />
       <Campo rotulo="Início no Hapkido" name="inicio" type="date" max={hoje()} defaultValue={corrigir?.inicio ?? ''} required /></div>
     <CamposAluno a={corrigir} l={d} />
-    <Campo rotulo="Telefone (opcional)" name="telefone" type="tel" inputMode="tel" defaultValue={telefone(corrigir?.telefone)} placeholder="(41) 90000-0000" />
+    <Campo rotulo="Telefone com DDD" name="telefone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={telefone(corrigir?.telefone)} placeholder="(41) 90000-0000" required />
+    <Campo rotulo="Endereço" name="endereco" autoComplete="street-address" defaultValue={corrigir?.endereco ?? ''} minLength={5} maxLength={200} dica="Rua, número, bairro e cidade." required />
     {!dependente && menor && !corrigir?.responsavel_nome && <Campo rotulo="E-mail do responsável" name="responsavel_email" type="email" dica="Ele receberá um convite para autorizar o cadastro." required />}
     {dependente && !corrigir && <><Campo rotulo="E-mail do aluno (opcional)" name="login_email" type="email" dica="Preencha se o aluno também vai entrar no aplicativo com a própria conta." />
       <label className="marcar"><input type="checkbox" name="consentimento" required /><span>Sou responsável legal por este aluno e autorizo o uso dos dados conforme o termo de privacidade.</span></label></>}

@@ -131,6 +131,21 @@ test('cadastro feito pelo professor se liga à conta pelo e-mail confirmado', as
   assert.equal((await u.rpc('meu_contexto')).alunos[0].id, id);
 });
 
+test('endereço e telefone: obrigatórios no cadastro, editáveis e só para quem pode ver', async () => {
+  const n = await conta('Aluno Endereço');
+  await assert.rejects(n.rpc('cadastrar_aluno', { p: ficha('Aluno Endereço', 25, { endereco: ' ' }) }), /endereço/);
+  await assert.rejects(n.rpc('cadastrar_aluno', { p: ficha('Aluno Endereço', 25, { telefone: '123' }) }), /telefone/);
+  const a = await alunoAtivo(prof, 'Aluno Mudou'); const ler = async (u) => (await u.rpc('meu_contexto')).alunos[0]?.endereco;
+  assert.match(await ler(a), /Rua Exemplo/);
+  await a.rpc('editar_aluno', { p_id: a.aluno, p_nome: 'Aluno Mudou', p_telefone: '41900000000', p_foto: null, p_endereco: 'Rua Nova, 99, Curitiba' });
+  await a.rpc('editar_aluno', { p_id: a.aluno, p_nome: 'Aluno Mudou', p_telefone: '41900000000', p_foto: null });
+  assert.equal(await ler(a), 'Rua Nova, 99, Curitiba');
+  assert.equal((await n.c.from('alunos').select('endereco')).data.length, 0);
+  assert.equal((await prof.rpc('painel_alunos')).find((x) => x.id === a.aluno).endereco, 'Rua Nova, 99, Curitiba');
+  await gestor.rpc('excluir_dados_aluno', { p_aluno: a.aluno });
+  assert.equal((await sql('select endereco from alunos where id=$1', [a.aluno]))[0].endereco, null);
+});
+
 test('CPF, telefone do professor, fotos e notícias', async () => {
   const a = await alunoAtivo(prof, 'Aluno Foto'), b = await alunoAtivo(prof, 'Aluno Curioso'), novo = await conta('Conta Nova');
   await assert.rejects(a.rpc('salvar_cpf', { p_cpf: '123.456.789-00' }), /inválido/);

@@ -26,7 +26,7 @@ export async function conta(nome, extra = {}) {
   return { id: data.user.id, email, c, rpc, token: e.data.session.access_token };
 }
 export const anosAtras = (n) => { const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - n); d.setUTCDate(1); return d.toISOString().slice(0, 10); };
-export const ficha = (nome, idade, x = {}) => ({ nome, nascimento: anosAtras(idade), inicio: anosAtras(1), graduacao_id: 3, polo_id: 1, ...x });
+export const ficha = (nome, idade, x = {}) => ({ nome, nascimento: anosAtras(idade), inicio: anosAtras(1), graduacao_id: 3, polo_id: 1, telefone: '(41) 90000-0000', endereco: 'Rua Exemplo, 10, Centro, Pinhais', ...x });
 export async function alunoAtivo(prof, nome, x) {
   const u = await conta(nome, x);
   const aluno = await u.rpc('cadastrar_aluno', { p: ficha(nome, 25) });

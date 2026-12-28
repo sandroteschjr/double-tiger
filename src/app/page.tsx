@@ -70,10 +70,10 @@ function TrocarFoto({ a }: { a: Aluno }) {
 function Editar({ a, fechar }: { a: Aluno; fechar: () => void }) {
   const { atualizar } = useCtx();
   return <Folha titulo="Editar dados" fechar={fechar}><Formulario botao="Salvar" enviar={async (f) => {
-    await rpc('editar_aluno', { p_id: a.id, p_nome: f.nome, p_telefone: f.telefone, p_foto: a.foto_path });
+    await rpc('editar_aluno', { p_id: a.id, p_nome: f.nome, p_telefone: f.telefone, p_foto: a.foto_path, p_endereco: f.endereco });
     await atualizar(); fechar();
   }}>
-    <Campo rotulo="Nome completo" name="nome" defaultValue={a.nome} minLength={3} required /><Campo rotulo="Telefone" name="telefone" type="tel" defaultValue={telefone(a.telefone)} />
+    <Campo rotulo="Nome completo" name="nome" defaultValue={a.nome} minLength={3} required /><Campo rotulo="Telefone" name="telefone" type="tel" defaultValue={telefone(a.telefone)} required /><Campo rotulo="Endereço" name="endereco" autoComplete="street-address" defaultValue={a.endereco ?? ''} minLength={5} maxLength={200} dica="Rua, número, bairro e cidade." required />
     <p className="fraco-t">Para corrigir nascimento, início ou local, fale com seu professor.</p></Formulario></Folha>;
 }
 function Pedir({ a, fechar }: { a: Aluno; fechar: () => void }) {

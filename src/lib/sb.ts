@@ -6,7 +6,7 @@ export const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL || 'http://1
 
 export type Graduacao = { id: number; nome: string; cor: string; cor2: string | null; dan: number | null };
 export type Aluno = {
-  id: string; matricula: number | null; nome: string; nascimento: string; inicio: string | null; telefone: string | null; foto_path: string | null;
+  id: string; matricula: number | null; nome: string; nascimento: string; inicio: string | null; telefone: string | null; endereco: string | null; foto_path: string | null;
   status: 'aguardando_responsavel' | 'pendente' | 'ativo' | 'recusado' | 'inativo'; motivo_recusa: string | null; menor: boolean; meu: boolean; pagador_sou_eu: boolean;
   responsavel_nome: string | null; convite_email: string | null; polo_id: number | null; polo: string | null; graduacao: Graduacao | null;
   pedido: { id: number; graduacao: string; criado_em: string } | null;

@@ -26,7 +26,7 @@ try {
   await a.getByLabel('Código de 6 números').fill(await codigo(mail)); await a.getByRole('button', { name: 'Confirmar' }).click();
   await a.getByLabel('Seu nome completo').fill('Rafael Exemplo da Silva'); await a.getByRole('checkbox').check(); await a.getByRole('button', { name: 'Continuar' }).click();
   await a.getByRole('button', { name: 'Eu vou treinar' }).click(); await a.getByLabel('Nascimento').fill('1998-03-14'); await a.getByLabel('Início no Hapkido').fill('2022-02-01');
-  await a.getByLabel('Local de treino').selectOption({ label: 'CTDT Pinhais' }); await a.getByLabel('Graduação atual').selectOption({ label: 'Faixa Verde' }); await a.foto('02-cadastro');
+  await a.getByLabel('Telefone com DDD').fill('(41) 90000-0000'); await a.getByLabel('Endereço').fill('Rua Exemplo, 10, Centro, Pinhais'); await a.getByLabel('Local de treino').selectOption({ label: 'CTDT Pinhais' }); await a.getByLabel('Graduação atual').selectOption({ label: 'Faixa Verde' }); await a.foto('02-cadastro');
   await a.getByRole('button', { name: 'Enviar cadastro' }).click(); await a.getByText('Um professor vai conferir').waitFor(); passo('conta e cadastro');
   // 2. Gestora aprova
   const g = await celular('gestora'); await g.entrar(gestor); await g.getByRole('link', { name: 'Painel' }).click(); await g.getByRole('heading', { name: 'Aprovações' }).waitFor(); await g.foto('03-painel');
@@ -57,7 +57,7 @@ try {
   for (const [r, t, n] of [['locais', 'Locais e horários', '14-locais'], ['ajustes', 'Professores e gestores', '15-ajustes']]) { await g.goto(`${B}/painel/${r}/`); await g.getByRole('heading', { name: t }).waitFor(); await g.foto(n); } passo('painel e dinheiro');
   // 7. Menor: responsável autoriza; menor não vê valores
   const mae = await conta('Helena Exemplo'), filho = await conta('Theo Exemplo');
-  await filho.rpc('cadastrar_aluno', { p: { nome: 'Theo Exemplo', nascimento: '2015-05-05', inicio: '2024-01-10', graduacao_id: 2, polo_id: 3, responsavel_email: mae.email } });
+  await filho.rpc('cadastrar_aluno', { p: { nome: 'Theo Exemplo', nascimento: '2015-05-05', inicio: '2024-01-10', graduacao_id: 2, polo_id: 3, telefone: '41900000000', endereco: 'Rua Exemplo, 20', responsavel_email: mae.email } });
   const h = await celular('responsável'); await h.entrar(mae); await h.getByRole('heading', { name: 'Autorizar Theo Exemplo?' }).waitFor(); await h.foto('16-autorizar'); await h.getByRole('button', { name: 'Autorizar' }).click(); await h.getByText('Um professor vai conferir').waitFor();
   const t = await celular('menor'); await t.entrar(filho); await t.getByRole('link', { name: 'Pagamento' }).click(); await t.getByText('feito pelo seu responsável').waitFor(); assert.ok(!(await t.locator('main').innerText()).includes('R$')); await t.foto('17-menor-pagamento'); passo('responsável e menor');
   // 8. Sem internet
