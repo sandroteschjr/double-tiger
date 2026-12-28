@@ -53,6 +53,7 @@ button,input,select,textarea { font:inherit; color:inherit; }
 .faixa.vaga { display:grid; place-items:center; padding:0 12px; color:var(--fraco); font-size:15px; text-align:center; }
 .dans { position:absolute; z-index:1; right:28px; top:1px; bottom:0; display:flex; gap:8px; } .dans i { width:7px; background:#fff; }
 .dados { display:grid; grid-template-columns:1fr 1fr; gap:16px; padding:18px 16px; margin:0; } .dados dt { color:var(--fraco); font-size:15px; } .dados dd { margin:0; font-weight:600; font-size:18px; } .dados .toda { grid-column:1/-1; }
+.ficha { display:grid; gap:14px; margin:0; } .ficha dt { color:var(--fraco); font-size:15px; } .ficha dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
 .selo { display:inline-block; white-space:nowrap; font-weight:600; font-size:15px; } .selo::before { content:''; display:inline-block; width:10px; height:10px; border-radius:50%; background:currentColor; margin-right:7px; }
 .selo.bom { color:var(--bom); } .selo.ruim { color:var(--ruim); } .selo.medio { color:var(--medio); } .selo.neutro { color:var(--fraco); }
 .alerta { background:#4a1d17; border:1px solid var(--ruim); border-radius:12px; padding:16px; display:grid; gap:12px; } .alerta.calmo { background:var(--preto); border-color:var(--medio); }

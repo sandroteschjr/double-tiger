@@ -80,6 +80,22 @@ test('cadastro e graduação valem na hora, com histórico; ninguém muda a dos 
   await assert.rejects(a.rpc('mudar_graduacao', { p_aluno: a.aluno, p_graduacao: 99 }), /graduação/);
 });
 
+test('quem se cadastra já vê a mensalidade do mês em atraso; família soma numa só', async () => {
+  const ver = (u) => sql("select id,valor,status,vencimento<app.hoje() atrasada,competencia=date_trunc('month',app.hoje())::date mes,(select count(*)::int from mensalidade_itens where mensalidade_id=m.id) n from mensalidades m where pagador_id=$1 and competencia<=app.hoje() order by competencia", [u.id]).then((l) => l.map(({ id, ...x }) => x));
+  const a = await alunoAtivo(prof, 'Novo Devedor');
+  assert.deepEqual(await ver(a), [{ valor: 10000, status: 'aberta', atrasada: true, mes: true, n: 1 }]);
+  assert.equal((await a.rpc('meu_contexto')).alunos[0].situacao, 'em_atraso');
+  await sql('select public.rotina_diaria()'); await a.rpc('meu_contexto'); assert.equal((await ver(a)).length, 1);
+  const pai = await conta('Pai Novo'); const f = (n) => pai.rpc('cadastrar_aluno', { p: ficha(n, 10, { dependente: true, consentimento: true }) });
+  await f('Filho Um'); assert.equal((await ver(pai))[0].valor, 10000);
+  await f('Filho Dois'); assert.deepEqual(await ver(pai), [{ valor: 16000, status: 'aberta', atrasada: true, mes: true, n: 2 }]);
+  await sql("update mensalidades set status='paga',forma='dinheiro',paga_em=now() where pagador_id=$1", [pai.id]);
+  await f('Filho Três'); assert.equal((await ver(pai))[0].n, 2, 'mês pago não muda');
+  // Pré-cadastrado pelo professor: aparece quando a pessoa entra
+  const email = `pre-m${Date.now()}@teste.local`; await prof.rpc('salvar_aluno', { p: ficha('Prévio Devedor', 30, { login_email: email }) });
+  const u = await conta('Prévio Devedor', { email }); await u.rpc('meu_contexto'); await u.rpc('meu_contexto'); assert.equal((await ver(u)).length, 1);
+});
+
 test('voucher: isenta ou desconta, respeita dono, limite e validade', async () => {
   const novo = (p) => gestor.rpc('criar_voucher', { p }); const usar = (u, m, c) => u.rpc('usar_voucher', { p_mensalidade: m, p_codigo: c });
   const a = await alunoAtivo(prof, 'Ana Voucher'), b = await alunoAtivo(prof, 'Beto Voucher'); let ma = await mensalidade(a, -4); const mb = await mensalidade(b, 4);
@@ -172,6 +188,14 @@ test('endereço e telefone: obrigatórios no cadastro, editáveis e só para que
   assert.equal((await prof.rpc('painel_alunos')).find((x) => x.id === a.aluno).endereco, 'Rua Nova, 99, Curitiba');
   await gestor.rpc('excluir_dados_aluno', { p_aluno: a.aluno });
   assert.equal((await sql('select endereco from alunos where id=$1', [a.aluno]))[0].endereco, null);
+});
+
+test('notícia aparece para todo cadastrado, inclusive menor aguardando, e não para quem não se cadastrou', async () => {
+  const titulo = `Aviso ${Date.now()}`; assert.equal((await prof.c.from('noticias').insert({ titulo, texto: 'x' })).error, null);
+  const ve = async (u) => (await u.c.from('noticias').select('id').eq('titulo', titulo)).data.length;
+  const a = await alunoAtivo(prof, 'Lê Notícia'), menor = await conta('Menor Espera'), fora = await conta('Sem Cadastro');
+  await menor.rpc('cadastrar_aluno', { p: ficha('Menor Espera', 12, { responsavel_email: 'resp-x@teste.local' }) });
+  assert.deepEqual([await ve(a), await ve(menor), await ve(fora)], [1, 1, 0]);
 });
 
 test('CPF, telefone do professor, fotos e notícias', async () => {

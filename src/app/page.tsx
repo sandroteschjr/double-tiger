@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { data, listas, reduzir, rpc, sb, telefone, traduzir, type Aluno } from '@/lib/sb';
 import { useCtx } from '@/ui/casca';
 import { Cadastro } from '@/ui/cadastro';
-import { Acao, Campo, Carregando, ErroTela, Escolha, Faixa, Folha, Formulario, Foto, Selo, useDados } from '@/ui/pecas';
+import { Carteira } from '@/ui/carteira';
+import { Acao, Campo, Carregando, ErroTela, Escolha, Folha, Formulario, Foto, useDados } from '@/ui/pecas';
 
 type Aberta = null | 'editar' | 'graduacao' | 'historico' | 'eu' | 'dependente';
 export default function Carteirinha() {
@@ -32,13 +33,7 @@ function Cartao({ a, abrir, offline }: { a: Aluno; abrir: (x: Aberta) => void; o
   const { atualizar } = useCtx(); const ativo = a.status === 'ativo';
   return <>
     {a.situacao === 'em_atraso' && a.pagador_sou_eu && <section className="alerta"><h2>Mensalidade em atraso</h2><Link href="/pagamento/" className="botao">Pagar agora</Link></section>}
-    <article className="cartao" aria-label={`Carteirinha de ${a.nome}`}>
-      <div className="cartao-topo">{offline ? <Foto caminho={a.foto_path} nome={a.nome} /> : <TrocarFoto a={a} />}<div><h1>{a.nome}</h1><p>{a.graduacao?.nome ?? 'Aguardando o responsável'}</p></div></div>
-      <dl className="dados"><div><dt>Nascimento</dt><dd>{data(a.nascimento)}</dd></div><div><dt>Início</dt><dd>{data(a.inicio)}</dd></div>
-        <div><dt>Matrícula</dt><dd>{a.matricula ? String(a.matricula).padStart(4, '0') : 'Após autorização'}</dd></div><div><dt>Situação</dt><dd><Selo s={ativo ? a.situacao : a.status} /></dd></div>
-        <div className="toda"><dt>Local de treino</dt><dd>{a.polo ?? 'Não informado'}</dd></div></dl>
-      <Faixa g={a.graduacao} />
-    </article>
+    <Carteira a={a} foto={!offline && <TrocarFoto a={a} />} />
     {a.status === 'aguardando_responsavel' && <section className="alerta calmo"><h2>Falta a autorização do responsável</h2><p>{a.convite_email ? <>O convite foi enviado para <b>{a.convite_email}</b>. O responsável deve criar uma conta com este e-mail.</> : 'O convite foi recusado. Envie outro.'}</p>
       {!offline && <Formulario botao="Enviar novo convite" enviar={async (f) => { await rpc('trocar_convite', { p_aluno: a.id, p_email: f.email }); await atualizar(); }}><Campo rotulo="E-mail do responsável" name="email" type="email" defaultValue={a.convite_email ?? ''} required /></Formulario>}</section>}
     {!offline && ativo && <div className="fila"><button className="botao fraco" onClick={() => abrir('editar')}>Editar dados</button><button className="botao fraco" onClick={() => abrir('graduacao')}>Mudar graduação</button></div>}

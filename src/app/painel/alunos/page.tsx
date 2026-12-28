@@ -1,8 +1,9 @@
 'use client';
 import { useState } from 'react';
-import { centavos, emReais, hoje, listas, rpc, sb, telefone, type AlunoPainel } from '@/lib/sb';
+import { centavos, data, emReais, hoje, listas, rpc, sb, telefone, type AlunoPainel } from '@/lib/sb';
 import { useCtx } from '@/ui/casca';
 import { CamposAluno } from '@/ui/cadastro';
+import { Carteira } from '@/ui/carteira';
 import { Acao, Campo, Carregando, ErroTela, Escolha, Folha, Formulario, Selo, Vazio, useDados } from '@/ui/pecas';
 const FILTROS = [['', 'Todos'], ['em_atraso', 'Em atraso'], ['em_dia', 'Em dia'], ['espera', 'Aguardando'], ['inativo', 'Inativos']];
 export default function Alunos() {
@@ -16,7 +17,16 @@ export default function Alunos() {
     <Campo rotulo="Buscar por nome" type="search" value={busca} onChange={(e) => setB(e.target.value)} /><Escolha rotulo="Local" value={polo} onChange={(e) => setP(e.target.value)}><option value="">Todos os locais</option>{d.l.polos.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</Escolha>
     <div className="fichas" role="group" aria-label="Situação">{FILTROS.map(([k, t]) => <button key={k} aria-pressed={fil === k} onClick={() => setF(k)}>{t}</button>)}</div><p className="fraco-t">{v.length} {v.length === 1 ? 'aluno' : 'alunos'}</p>
     {!v.length ? <Vazio>Nenhum aluno com este filtro.</Vazio> : <ul className="lista toque">{v.map((a) => <li key={a.id}><button onClick={() => setEd(a)}><span className="linha"><b>{a.nome}</b><Selo s={a.status === 'ativo' ? a.situacao : a.status} /></span><span className="fraco-t">{a.graduacao?.nome ?? a.pedido?.graduacao}, {a.polo}{!a.entrou && '. Ainda não entrou no aplicativo'}</span></button></li>)}</ul>}
-    {ed && <Folha titulo={ed.id ? ed.nome! : 'Cadastrar aluno'} fechar={() => setEd(null)}><Ficha a={ed} l={d.l} pronto={feito} />{ed.id && ctx.perfil.gestor && <Cobranca a={ed as AlunoPainel} pronto={feito} />}</Folha>}</>;
+    {ed && <Folha titulo={ed.id ? ed.nome! : 'Cadastrar aluno'} fechar={() => setEd(null)}>{ed.id ? <Ver a={ed as AlunoPainel} l={d.l} gestor={ctx.perfil.gestor} pronto={feito} /> : <Ficha a={ed} l={d.l} pronto={feito} />}</Folha>}</>;
+}
+/** Primeiro a carteirinha e os dados; editar e cobrança só quando pedir. */
+function Ver({ a, l, gestor, pronto }: { a: AlunoPainel; l: Awaited<ReturnType<typeof listas>>; gestor: boolean; pronto: () => Promise<void> }) {
+  const [editar, setE] = useState(false);
+  if (editar) return <><Ficha a={a} l={l} pronto={pronto} />{gestor && <Cobranca a={a} pronto={pronto} />}<button className="link" onClick={() => setE(false)}>Voltar à carteirinha</button></>;
+  const linhas: [string, string | null][] = [['Telefone', telefone(a.telefone)], ['E-mail', a.login_email], ['Endereço', a.endereco], ...(a.menor || a.responsavel_id ? [['Responsável', a.responsavel_nome], ['E-mail do responsável', a.responsavel_email ?? a.convite_email]] as [string, string | null][] : [])];
+  return <><Carteira a={a} /><h2>Dados cadastrais</h2><dl className="ficha">{linhas.map(([t, v]) => <div key={t}><dt>{t}</dt><dd>{v || 'Não informado'}</dd></div>)}</dl>
+    {a.historico.length > 0 && <><h2>Histórico de graduação</h2><ul className="lista">{a.historico.map((h, i) => <li key={i}><b>{h.graduacao}</b><span className="fraco-t">{data(h.em)}</span></li>)}</ul></>}
+    <button className="botao" onClick={() => setE(true)}>{gestor ? 'Editar dados e cobrança' : 'Editar dados'}</button></>;
 }
 function Ficha({ a, l, pronto }: { a: Partial<AlunoPainel>; l: Awaited<ReturnType<typeof listas>>; pronto: () => Promise<void> }) {
   const editavel = !a.id || a.status === 'ativo' || a.status === 'inativo';
