@@ -1,17 +1,19 @@
-import { hmacHex, iguais, mp, resposta, rpc, sincronizar } from "../_shared/comum.ts";
+import { codigoAviso, hmacHex, iguais, mp, resposta, rpc, sincronizar } from "../_shared/comum.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return resposta({ erro: "Método não permitido." }, 405);
-  const segredo = Deno.env.get("MP_WEBHOOK_SECRET");
-  if (!segredo) { console.error("MP_WEBHOOK_SECRET ausente"); return resposta({ erro: "Não configurado." }, 500); }
-
   const q = new URL(req.url).searchParams;
   const corpo = await req.json().catch(() => ({}));
-  const id = String(q.get("data.id") ?? "").toLowerCase();
+  const id = String(q.get("data.id") ?? corpo.data?.id ?? "").toLowerCase();
   const pedido = req.headers.get("x-request-id") ?? "";
   const partes = Object.fromEntries((req.headers.get("x-signature") ?? "").split(",").map((p) => p.trim().split("=", 2)));
   const texto = (id ? `id:${id};` : "") + (pedido ? `request-id:${pedido};` : "") + (partes.ts ? `ts:${partes.ts};` : "");
-  if (!id || !partes.v1 || !iguais(await hmacHex(segredo, texto), partes.v1)) return resposta({ erro: "Assinatura inválida." }, 401);
+  // Vale a assinatura do painel do Mercado Pago ou o código que pusemos no endereço ao criar este Pix.
+  const segredo = Deno.env.get("MP_WEBHOOK_SECRET");
+  const assinado = !!segredo && !!partes.v1 && iguais(await hmacHex(segredo, texto), partes.v1);
+  const esperado = await codigoAviso(q.get("ref") ?? "");
+  const comCodigo = !!esperado && iguais(esperado, q.get("codigo") ?? "");
+  if (!/^[0-9a-z-]+$/.test(id) || !(assinado || comCodigo)) return resposta({ erro: "Assinatura inválida." }, 401);
 
   try {
     const tipo = String(corpo.type ?? q.get("type") ?? corpo.topic ?? "");

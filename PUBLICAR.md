@@ -31,7 +31,7 @@ Não use `supabase config push`: a configuração desta pasta é só para testes
 ## 3. Mercado Pago
 1. Em Mercado Pago Developers, crie uma aplicação para pagamentos on-line com Pix.
 2. Confira se a conta tem **chave Pix** e qual é a **taxa** para o seu CPF.
-3. Em Webhooks, use `https://CODIGO.supabase.co/functions/v1/webhook-mercadopago`, marque **Pagamentos** e **Contestações** e copie a assinatura secreta.
+3. Em Webhooks, use `https://CODIGO.supabase.co/functions/v1/webhook-mercadopago`, marque **Pagamentos** e **Contestações** e copie a assinatura secreta. **Se o painel não salvar, pule este passo**: cada Pix já informa o endereço de aviso com um código próprio, e a rotina confere os pendentes de hora em hora (das 8h às 20h).
 4. Comece com as credenciais de teste. Use as de produção só quando decidir cobrar de verdade.
 
 ## 4. Segredos do servidor
@@ -40,7 +40,7 @@ No Supabase, em Edge Functions > Secrets, cadastre:
 | Nome | Valor |
 |---|---|
 | `MP_ACCESS_TOKEN` | Access Token do Mercado Pago |
-| `MP_WEBHOOK_SECRET` | Assinatura secreta do webhook |
+| `MP_WEBHOOK_SECRET` | Assinatura secreta do webhook (opcional) |
 | `SEGREDO_ROTINA` | Uma senha longa inventada, só letras e números |
 | `SMTP_HOST` / `SMTP_PORT` | `smtp.gmail.com` / `465` |
 | `SMTP_USER` / `SMTP_PASS` | O Gmail / a senha de app |

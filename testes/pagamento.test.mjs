@@ -52,6 +52,16 @@ test('aviso falso é recusado; outra pessoa e sessão inválida não geram Pix',
   assert.equal((await post(pix, { mensalidade: u.m })).st, 401);
 });
 
+test('sem assinatura, vale só o código do próprio Pix', async () => {
+  const u = await pagador('Código Próprio', 2); const g = await post(pix, { mensalidade: u.m }, u.token); const id = await mpId(g.j.id);
+  const q = new URL(mp.pagos.get(id).notification_url).searchParams; assert.equal(q.get('ref'), g.j.id);
+  mp.aprovar(id);
+  const chama = async (ref, codigo) => (await fetch(`${web.url}/?${new URLSearchParams({ ref, codigo, 'data.id': id, type: 'payment' })}`, { method: 'POST', body: JSON.stringify({ id: randomUUID(), type: 'payment', data: { id } }) })).status;
+  assert.equal(await chama(g.j.id, 'f'.repeat(64)), 401); assert.equal(await chama(g.j.id, ''), 401);
+  assert.equal(await chama(randomUUID(), q.get('codigo')), 401); assert.equal(await chama('', ''), 401); assert.equal(await st(u.m), 'aberta');
+  assert.equal(await chama(g.j.id, q.get('codigo')), 200); assert.equal(await st(u.m), 'paga');
+});
+
 test('valor diferente não quita e aparece para conferência', async () => {
   const u = await pagador('Valor Errado', 2); const g = await post(pix, { mensalidade: u.m }, u.token); const id = await mpId(g.j.id);
   mp.aprovar(id).transaction_amount = 1; await aviso(id);

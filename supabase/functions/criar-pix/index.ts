@@ -1,4 +1,4 @@
-import { aplicar, banco, Erro, mp, rpc, servir, usuario } from "../_shared/comum.ts";
+import { aplicar, banco, codigoAviso, Erro, mp, rpc, servir, usuario } from "../_shared/comum.ts";
 
 servir(async (req) => {
   const eu = await usuario(req);
@@ -14,7 +14,7 @@ servir(async (req) => {
     body: {
       transaction_amount: g.valor / 100, description: g.descricao, payment_method_id: "pix", external_reference: g.id,
       date_of_expiration: new Date(g.expira_em).toISOString().replace("Z", "+00:00"),
-      notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/webhook-mercadopago?source_news=webhooks`,
+      notification_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/webhook-mercadopago?source_news=webhooks&ref=${g.id}&codigo=${await codigoAviso(g.id)}`,
       payer: { email: g.email, first_name: primeiro, last_name: resto.join(" ") || undefined, identification: { type: "CPF", number: g.cpf } },
     },
   });

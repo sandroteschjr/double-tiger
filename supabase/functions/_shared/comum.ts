@@ -117,6 +117,11 @@ export async function hmacHex(segredo: string, texto: string): Promise<string> {
   const b = new Uint8Array(await crypto.subtle.sign("HMAC", k, e.encode(texto)));
   return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
+/** Código que só o servidor sabe gerar, diferente para cada Pix. Vazio se não houver segredo. */
+export async function codigoAviso(pagamento: string): Promise<string> {
+  const s = env("SEGREDO_ROTINA");
+  return s && /^[0-9a-f-]{36}$/.test(pagamento) ? await hmacHex(s, `aviso:${pagamento}`) : "";
+}
 export function iguais(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let d = 0;
