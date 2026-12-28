@@ -51,6 +51,7 @@ export async function funcao<T = any>(nome: string, body: object): Promise<T> {
   return data as T;
 }
 
+export const FORMA: Record<string, string> = { pix: 'Pix', dinheiro: 'dinheiro', voucher: 'voucher' };
 export const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 /** Datas puras (AAAA-MM-DD) não passam por fuso horário. */
 export const data = (d?: string | null) => {

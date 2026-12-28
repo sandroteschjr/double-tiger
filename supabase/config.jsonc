@@ -464,6 +464,7 @@
     // Cada função confere a sessão, a assinatura ou o segredo por conta própria.
     "criar-pix": { "verify_jwt": false },
     "gestor-mensalidade": { "verify_jwt": false },
+    "usar-voucher": { "verify_jwt": false },
     "webhook-mercadopago": { "verify_jwt": false },
     "rotina": { "verify_jwt": false }
   },

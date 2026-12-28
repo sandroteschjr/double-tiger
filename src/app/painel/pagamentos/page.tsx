@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { centavos, data, emReais, funcao, hoje, listas, mes, reais, rpc } from '@/lib/sb';
+import { FORMA, centavos, data, emReais, funcao, hoje, listas, mes, reais, rpc } from '@/lib/sb';
 import { useCtx } from '@/ui/casca';
 import { Acao, Campo, Carregando, ErroTela, Escolha, Folha, Formulario, Selo, Vazio, useDados } from '@/ui/pecas';
 type P = { id: string; status: string; valor: number; conferir: string | null; pago_em: string | null; atual: boolean };
@@ -19,14 +19,14 @@ export default function Pagamentos() {
 }
 function Detalhe({ m, gestor, fechar, feito }: { m: M; gestor: boolean; fechar: () => void; feito: () => Promise<void> }) {
   const [modo, setModo] = useState<null | 'valor' | 'cancelar'>(null); const agir = (acao: string, x: object = {}) => async () => { await funcao('gestor-mensalidade', { id: m.id, acao, ...x }); await feito(); };
-  return <Folha titulo={`${m.pagador}: ${reais(m.valor)}`} fechar={fechar}><p><Selo s={est(m)} /><br />{mes(m.competencia)}, vencimento {data(m.vencimento)}<br />Alunos: {m.alunos?.join(', ')}<br />{m.pagador_email}{m.paga_em && <><br />Pago em {data(m.paga_em)}, {m.forma === 'pix' ? 'Pix' : 'dinheiro'}</>}{m.observacao && <><br />Observação: {m.observacao}</>}</p>
+  return <Folha titulo={`${m.pagador}: ${reais(m.valor)}`} fechar={fechar}><p><Selo s={est(m)} /><br />{mes(m.competencia)}, vencimento {data(m.vencimento)}<br />Alunos: {m.alunos?.join(', ')}<br />{m.pagador_email}{m.paga_em && <><br />Pago em {data(m.paga_em)}, {FORMA[m.forma!]}</>}{m.observacao && <><br />Observação: {m.observacao}</>}</p>
     {m.pagamentos.map((p) => <section key={p.id} className={p.conferir ? 'alerta' : 'bloco'}><h3>Pix de {reais(p.valor)}{p.status !== 'aprovado' && ` (${p.status})`}</h3>{p.conferir && <p>{p.conferir}. Confira no Mercado Pago antes de decidir.</p>}
       {gestor && p.status === 'aprovado' && <Acao classe="perigo" confirmar={`Devolver ${reais(p.valor)} para ${m.pagador}? O dinheiro sai da sua conta do Mercado Pago.`} fazer={async () => { await funcao('gestor-mensalidade', { id: p.id, acao: 'devolver' }); await feito(); }}>Devolver este Pix</Acao>}
       {gestor && p.conferir && <Acao classe="fraco" fazer={async () => { await rpc('resolver_conferencia', { p_pagamento: p.id }); await feito(); }}>Já resolvi</Acao>}</section>)}
     {!gestor ? <p className="fraco-t">Somente gestores podem alterar mensalidades.</p> : <div className="bloco">
       {m.status === 'aberta' && !modo && <><Acao confirmar={`Confirmar que recebeu ${reais(m.valor)} em dinheiro de ${m.pagador}?`} fazer={agir('dinheiro')}>Recebi em dinheiro</Acao><button className="botao fraco" onClick={() => setModo('valor')}>Mudar valor</button></>}
       {['aberta', 'estornada'].includes(m.status) && !modo && <button className="botao perigo" onClick={() => setModo('cancelar')}>Cancelar mensalidade</button>}
-      {(['cancelada', 'estornada'].includes(m.status) || (m.status === 'paga' && m.forma === 'dinheiro')) && !modo && <Acao classe="fraco" confirmar="Voltar esta mensalidade para em aberto?" fazer={agir('reabrir')}>{m.status === 'paga' ? 'Desfazer pagamento em dinheiro' : 'Reabrir mensalidade'}</Acao>}
+      {(['cancelada', 'estornada'].includes(m.status) || (m.status === 'paga' && m.forma !== 'pix')) && !modo && <Acao classe="fraco" confirmar="Voltar esta mensalidade para em aberto?" fazer={agir('reabrir')}>{m.forma === 'voucher' ? 'Desfazer voucher' : m.status === 'paga' ? 'Desfazer pagamento em dinheiro' : 'Reabrir mensalidade'}</Acao>}
       {modo === 'valor' && <Formulario botao="Salvar valor" enviar={async (f) => { const v = centavos(f.v); if (!v || v <= 0) throw new Error('Confira o valor.'); await agir('valor', { valor: v, obs: f.o })(); }}><Campo rotulo="Novo valor (R$)" name="v" inputMode="decimal" defaultValue={emReais(m.valor)} required /><Campo rotulo="Motivo" name="o" required /></Formulario>}
       {modo === 'cancelar' && <Formulario botao="Confirmar cancelamento" enviar={async (f) => { await agir('cancelar', { obs: f.o })(); }}><Campo rotulo="Motivo" name="o" required /></Formulario>}</div>}</Folha>;
 }

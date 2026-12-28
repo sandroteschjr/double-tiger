@@ -4,7 +4,7 @@ import { conta, alunoAtivo, mensalidade, mercadoPago, funcao, sql, db } from './
 const require = createRequire(import.meta.url); const { chromium, devices } = require('playwright');
 const SAIDA = 'testes/saida'; mkdirSync(SAIDA, { recursive: true }); const B = 'http://127.0.0.1:3000', P = 7200;
 const mp = await mercadoPago(P); mp.png = (await import('node:fs')).readFileSync('public/icone-192.png').toString('base64'); const env = { MP_BASE_URL: `http://127.0.0.1:${P}`, MP_ACCESS_TOKEN: 'T', MP_WEBHOOK_SECRET: 's' };
-const fs = Object.fromEntries(await Promise.all(['criar-pix', 'gestor-mensalidade', 'webhook-mercadopago'].map(async (n, i) => [n, await funcao(n, P + 1 + i, env)])));
+const fs = Object.fromEntries(await Promise.all(['criar-pix', 'gestor-mensalidade', 'webhook-mercadopago', 'usar-voucher'].map(async (n, i) => [n, await funcao(n, P + 1 + i, env)])));
 const nav = await chromium.launch(); const erros = [];
 async function celular(nome) {
   const c = await nav.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined, locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' });
@@ -27,18 +27,18 @@ try {
   await a.getByLabel('Seu nome completo').fill('Rafael Exemplo da Silva'); await a.getByRole('checkbox').check(); await a.getByRole('button', { name: 'Continuar' }).click();
   await a.getByRole('button', { name: 'Eu vou treinar' }).click(); await a.getByLabel('Nascimento').fill('1998-03-14'); await a.getByLabel('Início no Hapkido').fill('2022-02-01');
   await a.getByLabel('Telefone com DDD').fill('(41) 90000-0000'); await a.getByLabel('Endereço').fill('Rua Exemplo, 10, Centro, Pinhais'); await a.getByLabel('Local de treino').selectOption({ label: 'CTDT Pinhais' }); await a.getByLabel('Graduação atual').selectOption({ label: 'Faixa Verde' }); await a.foto('02-cadastro');
-  await a.getByRole('button', { name: 'Enviar cadastro' }).click(); await a.getByText('Um professor vai conferir').waitFor(); passo('conta e cadastro');
-  // 2. Gestora aprova
-  const g = await celular('gestora'); await g.entrar(gestor); await g.getByRole('link', { name: 'Painel' }).click(); await g.getByRole('heading', { name: 'Aprovações' }).waitFor(); await g.foto('03-painel');
-  await g.goto(B + '/painel/aprovacoes/'); await g.getByRole('button', { name: /Rafael Exemplo/ }).last().click(); await g.foto('04-aprovar'); await g.getByRole('button', { name: 'Aprovar cadastro' }).click(); await g.locator('dialog').waitFor({ state: 'detached' }); passo('aprovação');
+  await a.getByRole('button', { name: 'Enviar cadastro' }).click(); await a.getByText('Em dia').waitFor(); await a.locator('.faixa[aria-label="Faixa Verde"]').waitFor(); passo('conta e cadastro, sem aprovação');
+  // 2. Gestora vê o painel e cria um voucher
+  const g = await celular('gestora'); await g.entrar(gestor); await g.getByRole('link', { name: 'Painel' }).click(); await g.getByRole('heading', { name: 'Vouchers' }).waitFor(); await g.foto('03-painel');
+  await g.goto(B + '/painel/vouchers/'); await g.getByRole('button', { name: 'Criar voucher' }).click(); await g.getByLabel('Tipo').selectOption('valor'); await g.getByLabel('Desconto (R$)').fill('20,00'); await g.foto('04-voucher-novo'); await g.locator('dialog').getByRole('button', { name: 'Criar voucher' }).click(); await g.getByRole('heading', { name: 'Voucher criado' }).waitFor(); const cod = await g.locator('.voucher').innerText(); await g.foto('04-voucher-criado'); passo('voucher criado');
   // 3. Carteirinha com foto e atraso
   const [{ id, conta_id }] = await sql('select id,conta_id from alunos a where conta_id=(select id from auth.users where email=$1)', [mail]);
   const m = await mensalidade({ id: conta_id, aluno: id }, -4); await a.goto(B); await a.getByText('Mensalidade em atraso').waitFor(); 
   await a.locator('.trocar-foto input').setInputFiles('public/icone-512.png'); await a.getByText('Trocar foto').waitFor(); await a.getByRole('button', { name: 'Editar dados' }).click(); await a.getByLabel('Telefone').fill('(41) 90000-0000'); await a.getByRole('button', { name: 'Salvar' }).click();
   await a.locator('img.foto').waitFor(); await a.foto('05-carteirinha-atraso');
-  await a.getByRole('button', { name: 'Pedir graduação' }).click(); await a.locator('dialog select').selectOption({ label: 'Faixa Azul' }); await a.getByRole('button', { name: 'Enviar pedido' }).click(); await a.getByText('Pedido para Faixa Azul').waitFor(); passo('carteirinha, foto e pedido de graduação');
+  await a.getByRole('button', { name: 'Mudar graduação' }).click(); await a.locator('dialog select').selectOption({ label: 'Faixa Azul' }); await a.getByRole('button', { name: 'Salvar graduação' }).click(); await a.locator('.faixa[aria-label="Faixa Azul"]').waitFor(); passo('carteirinha, foto e graduação na hora');
   // 4. Pix
-  await a.getByRole('link', { name: 'Pagar agora' }).click(); await a.getByRole('button', { name: 'Pagar com Pix' }).waitFor(); await a.foto('06-pagamento'); await a.getByRole('button', { name: 'Pagar com Pix' }).click();
+  await a.getByRole('link', { name: 'Pagar agora' }).click(); await a.getByRole('button', { name: 'Tenho um voucher' }).click(); await a.getByLabel('Código do voucher').fill('ERRADO1'); await a.getByRole('button', { name: 'Aplicar voucher' }).click(); await a.getByText('Voucher inválido').waitFor(); await a.getByLabel('Código do voucher').fill(cod); await a.getByRole('button', { name: 'Aplicar voucher' }).click(); await a.getByRole('heading', { name: 'Voucher aplicado' }).waitFor(); await a.foto('06-voucher'); await a.getByRole('button', { name: 'Concluir' }).click(); await a.getByText('R$ 80,00').waitFor(); passo('voucher usado'); await a.getByRole('button', { name: 'Pagar com Pix' }).waitFor(); await a.foto('06-pagamento'); await a.getByRole('button', { name: 'Pagar com Pix' }).click();
   await a.getByLabel('CPF de quem paga').fill('111.111.111-11'); await a.getByRole('button', { name: 'Continuar' }).click(); await a.getByText('CPF inválido').waitFor(); await a.getByLabel('CPF de quem paga').fill('529.982.247-25'); await a.getByRole('button', { name: 'Continuar' }).click();
   await a.getByRole('button', { name: 'Copiar código Pix' }).waitFor(); await a.foto('07-pix');
   const [{ mp_id }] = await sql('select mp_id from pagamentos where mensalidade_id=$1', [m]); mp.aprovar(mp_id);
@@ -49,7 +49,6 @@ try {
   await g.goto(B + '/noticias/'); await g.getByRole('button', { name: 'Publicar notícia' }).click(); await g.getByLabel('Título').fill('Notícia de teste'); await g.getByLabel('Texto').fill('Texto de exemplo, criado só para testar esta tela.'); await g.getByLabel(/Imagem/).setInputFiles('logo.png'); await g.getByRole('button', { name: 'Publicar', exact: true }).click(); await g.locator('dialog').waitFor({ state: 'detached' });
   await a.getByRole('link', { name: 'Notícias' }).click(); await a.getByText('Notícia de teste').first().waitFor(); await a.locator('img.imagem').first().waitFor(); await a.foto('10-noticias'); passo('treinos e notícias');
   // 6. Painel: graduação, alunos, mensalidades, ajustes, locais
-  await g.goto(B + '/painel/aprovacoes/'); await g.locator('li', { hasText: 'Rafael Exemplo' }).last().getByRole('button', { name: 'Aprovar' }).click(); await g.locator('li', { hasText: 'Rafael Exemplo' }).first().waitFor({ state: 'detached' }).catch(() => {});
   const dev = await alunoAtivo(gestor, 'Marina Devedora Exemplo'); await mensalidade(dev, -4);
   await g.goto(B + '/painel/alunos/'); await g.getByLabel('Buscar por nome').fill('marina'); await g.getByRole('button', { name: /Marina Devedora/ }).last().waitFor(); await g.foto('11-alunos'); await g.getByRole('button', { name: /Marina Devedora/ }).last().click(); await g.getByRole('heading', { name: 'Cobrança' }).waitFor(); await g.foto('12-aluno-ficha');
   await g.goto(B + '/painel/pagamentos/'); await g.locator('.numeros').waitFor(); await g.foto('13-mensalidades'); g.on('dialog', (x) => x.accept()); await g.getByRole('button', { name: /Marina Devedora/ }).last().click(); await g.getByRole('button', { name: 'Recebi em dinheiro' }).click(); await g.locator('dialog').waitFor({ state: 'detached' });
@@ -58,7 +57,7 @@ try {
   // 7. Menor: responsável autoriza; menor não vê valores
   const mae = await conta('Helena Exemplo'), filho = await conta('Theo Exemplo');
   await filho.rpc('cadastrar_aluno', { p: { nome: 'Theo Exemplo', nascimento: '2015-05-05', inicio: '2024-01-10', graduacao_id: 2, polo_id: 3, telefone: '41900000000', endereco: 'Rua Exemplo, 20', responsavel_email: mae.email } });
-  const h = await celular('responsável'); await h.entrar(mae); await h.getByRole('heading', { name: 'Autorizar Theo Exemplo?' }).waitFor(); await h.foto('16-autorizar'); await h.getByRole('button', { name: 'Autorizar' }).click(); await h.getByText('Um professor vai conferir').waitFor();
+  const h = await celular('responsável'); await h.entrar(mae); await h.getByRole('heading', { name: 'Autorizar Theo Exemplo?' }).waitFor(); await h.foto('16-autorizar'); await h.getByRole('button', { name: 'Autorizar' }).click(); await h.getByText('Theo Exemplo').first().waitFor(); await h.getByText('Em dia').waitFor();
   const t = await celular('menor'); await t.entrar(filho); await t.getByRole('link', { name: 'Pagamento' }).click(); await t.getByText('feito pelo seu responsável').waitFor(); assert.ok(!(await t.locator('main').innerText()).includes('R$')); await t.foto('17-menor-pagamento'); passo('responsável e menor');
   // 8. Sem internet
   await a.goto(B); await a.getByText('Faixa Azul').first().waitFor(); await a.foto('18-carteirinha'); await a.evaluate(() => navigator.serviceWorker.ready); await a.reload(); await a.locator('img.foto').waitFor(); await a.context().setOffline(true);

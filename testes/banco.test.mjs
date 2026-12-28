@@ -29,7 +29,7 @@ test('aluno não consegue se promover, pagar ou mexer em valores', async () => {
     ['rotina_diaria', {}], ['reservar_pix', { p_mensalidade: m, p_conta: a.id }], ['gravar_pix', { p_pagamento: m, p_mp_id: '1', p_qr: '', p_base64: '' }],
     ['painel_alunos', {}], ['painel_pagamentos', { p_mes: '2026-01-01' }], ['gerir_mensalidade', { p_id: m, p_acao: 'dinheiro' }],
     ['salvar_configuracao', { p_individual: 1, p_familia: 1, p_minimo: 2, p_dia: 1 }], ['definir_acesso', { p_email: a.email, p_professor: true, p_gestor: true }],
-    ['decidir_cadastro', { p_aluno: a.aluno, p_aprovar: true, p_graduacao: 19, p_polo: 1 }], ['excluir_dados_aluno', { p_aluno: a.aluno }], ['salvar_aluno', { p: ficha('X Y Z', 20) }]])
+    ['criar_voucher', { p: { percentual: 100 } }], ['listar_vouchers', {}], ['excluir_dados_aluno', { p_aluno: a.aluno }], ['salvar_aluno', { p: ficha('X Y Z', 20) }]])
     await assert.rejects(a.rpc(f, p), undefined, f);
   assert.equal((await a.c.from('auditoria').select('*')).data.length, 0);
   assert.ok((await a.c.from('fila_emails').select('*')).error);
@@ -54,13 +54,13 @@ test('professor vê tudo, mas só gestor mexe em dinheiro e acessos', async () =
 test('menor só fica ativo com autorização, e não acessa o pagamento', async () => {
   const filho = await conta('Filho Teste'), mae = await conta('Mãe Teste'), outro = await conta('Estranho Teste');
   const id = await filho.rpc('cadastrar_aluno', { p: ficha('Filho Teste', 12, { responsavel_email: mae.email }) });
-  await assert.rejects(prof.rpc('decidir_cadastro', { p_aluno: id, p_aprovar: true, p_graduacao: 1, p_polo: 1 }), /responsável/);
+  assert.equal((await filho.rpc('meu_contexto')).alunos[0].status, 'aguardando_responsavel');
+  await assert.rejects(filho.rpc('mudar_graduacao', { p_aluno: id, p_graduacao: 5 }), /ativo/);
   const convite = (await mae.rpc('meu_contexto')).convites[0];
   assert.equal((await outro.rpc('meu_contexto')).convites.length, 0);
   await assert.rejects(outro.rpc('responder_convite', { p_convite: convite.id, p_aceito: true }), /não encontrado/);
   await assert.rejects(filho.rpc('responder_convite', { p_convite: convite.id, p_aceito: true }));
   await mae.rpc('responder_convite', { p_convite: convite.id, p_aceito: true });
-  await prof.rpc('decidir_cadastro', { p_aluno: id, p_aprovar: true, p_graduacao: 1, p_polo: 1 });
   const m = await mensalidade({ id: mae.id, aluno: id });
   assert.equal((await filho.c.from('mensalidades').select('*')).data.length, 0);
   assert.equal((await mae.c.from('mensalidades').select('*')).data[0].id, m);
@@ -69,16 +69,45 @@ test('menor só fica ativo com autorização, e não acessa o pagamento', async 
   assert.equal((await sql('select count(*)::int n from consentimentos where aluno_id=$1', [id]))[0].n, 1);
 });
 
-test('graduação só muda com aprovação e guarda histórico', async () => {
-  const a = await alunoAtivo(prof, 'Aluno Faixa');
-  await a.rpc('pedir_graduacao', { p_aluno: a.aluno, p_graduacao: 4 });
-  await assert.rejects(a.rpc('pedir_graduacao', { p_aluno: a.aluno, p_graduacao: 5 }), /aguardando/);
+test('cadastro e graduação valem na hora, com histórico; ninguém muda a dos outros', async () => {
+  const a = await alunoAtivo(prof, 'Aluno Faixa'), b = await alunoAtivo(prof, 'Outro Faixa');
   let x = (await a.rpc('meu_contexto')).alunos[0];
-  assert.equal(x.graduacao.id, 3); assert.equal(x.pedido.graduacao, 'Faixa Laranja');
-  await assert.rejects(a.rpc('decidir_graduacao', { p_pedido: x.pedido.id, p_aprovar: true }), /professores/);
-  await prof.rpc('decidir_graduacao', { p_pedido: x.pedido.id, p_aprovar: true });
-  x = (await a.rpc('meu_contexto')).alunos[0];
-  assert.equal(x.graduacao.id, 4); assert.equal(x.historico.length, 2); assert.equal(x.pedido, null);
+  assert.equal(x.status, 'ativo'); assert.equal(x.graduacao.id, 3); assert.ok(x.matricula); assert.equal(x.pedido, null);
+  await a.rpc('mudar_graduacao', { p_aluno: a.aluno, p_graduacao: 12 });
+  await a.rpc('mudar_graduacao', { p_aluno: a.aluno, p_graduacao: 12 });
+  x = (await a.rpc('meu_contexto')).alunos[0]; assert.equal(x.graduacao.id, 12); assert.equal(x.historico.length, 2);
+  await assert.rejects(b.rpc('mudar_graduacao', { p_aluno: a.aluno, p_graduacao: 1 }), /ativo/);
+  await assert.rejects(a.rpc('mudar_graduacao', { p_aluno: a.aluno, p_graduacao: 99 }), /graduação/);
+});
+
+test('voucher: isenta ou desconta, respeita dono, limite e validade', async () => {
+  const novo = (p) => gestor.rpc('criar_voucher', { p }); const usar = (u, m, c) => u.rpc('usar_voucher', { p_mensalidade: m, p_codigo: c });
+  const a = await alunoAtivo(prof, 'Ana Voucher'), b = await alunoAtivo(prof, 'Beto Voucher'); let ma = await mensalidade(a, -4); const mb = await mensalidade(b, 4);
+  await assert.rejects(a.rpc('criar_voucher', { p: { percentual: 100 } }), /gestores/); await assert.rejects(prof.rpc('criar_voucher', { p: { percentual: 100 } }), /gestores/);
+  assert.ok((await a.c.from('vouchers').select('*')).error); assert.ok((await a.c.from('voucher_usos').select('*')).error);
+  for (const p of [{}, { percentual: 0 }, { percentual: 101 }, { valor: -5 }, { percentual: 10, codigo: 'AB' }, { percentual: 10, usos: 0 }, { percentual: 10, validade: '2020-01-01' }]) await assert.rejects(novo(p));
+  // Isenção só para Ana
+  const c1 = await novo({ percentual: 100, aluno: a.aluno }); assert.match(c1, /^[A-Z0-9]{8}$/);
+  await assert.rejects(usar(b, mb, c1), /inválido/); await assert.rejects(usar(b, ma, c1), /não encontrada/);
+  assert.equal((await a.rpc('meu_contexto')).alunos[0].situacao, 'em_atraso');
+  assert.deepEqual(await usar(a, ma, ' ' + c1.toLowerCase()), { isento: true, desconto: 10000, valor: 0 });
+  assert.equal((await a.rpc('meu_contexto')).alunos[0].situacao, 'em_dia');
+  assert.equal((await gestor.rpc('painel_pagamentos', { p_mes: (await sql('select competencia::text c from mensalidades where id=$1', [ma]))[0].c })).mensalidades.find((x) => x.id === ma).forma, 'voucher');
+  await assert.rejects(usar(a, ma, c1), /em aberto/);
+  // Desfazer devolve a cobrança e o uso
+  await gestor.rpc('gerir_mensalidade', { p_id: ma, p_acao: 'reabrir' }); assert.equal((await usar(a, ma, c1)).isento, true);
+  ma = await mensalidade(a, 5); const n = (await gestor.rpc('listar_vouchers')).find((v) => v.codigo === c1); assert.equal(n.usos.length, 0);
+  // Desconto parcial, um por mensalidade, uma vez por pessoa
+  const c2 = await novo({ valor: 2500, usos: 2, codigo: `des${Date.now()}` }); assert.equal((await usar(a, ma, c2)).valor, 7500);
+  assert.deepEqual((await sql('select valor,desconto,status,(select sum(valor)::int from mensalidade_itens where mensalidade_id=m.id) itens from mensalidades m where id=$1', [ma]))[0], { valor: 7500, desconto: 2500, status: 'aberta', itens: 7500 });
+  await assert.rejects(usar(a, ma, c1), /já tem um voucher/);
+  // Dois usos ao mesmo tempo do último voucher: só um vale
+  const c3 = await novo({ percentual: 100 }), c = await alunoAtivo(prof, 'Caio Voucher'), mc = await mensalidade(c, 4);
+  const r = await Promise.allSettled([usar(b, mb, c3), usar(c, mc, c3)]); assert.equal(r.filter((x) => x.status === 'fulfilled').length, 1);
+  // Vencido e desativado
+  const d = await alunoAtivo(prof, 'Duda Voucher'), md = await mensalidade(d, 4); const c4 = await novo({ percentual: 50 }); const v4 = (await gestor.rpc('listar_vouchers')).find((v) => v.codigo === c4);
+  await gestor.rpc('ativar_voucher', { p_id: v4.id, p_ativo: false }); await assert.rejects(usar(d, md, c4), /inválido/);
+  await gestor.rpc('ativar_voucher', { p_id: v4.id, p_ativo: true }); await sql("update vouchers set validade=app.hoje()-1 where id=$1", [v4.id]); await assert.rejects(usar(d, md, c4), /inválido/); await assert.rejects(usar(d, md, 'NAOEXISTE'), /inválido/);
 });
 
 test('cobrança: individual R$ 100, família R$ 80 cada em uma só mensalidade, sem duplicar', async () => {
@@ -88,7 +117,6 @@ test('cobrança: individual R$ 100, família R$ 80 cada em uma só mensalidade, 
   await sql('update perfis set dia_vencimento=$1 where id=any($2)', [dia, [so.id, pai.id]]);
   for (const n of ['Filha Aaa', 'Filho Bbb']) {
     const id = await pai.rpc('cadastrar_aluno', { p: ficha(n, 10, { dependente: true, consentimento: true }) });
-    await prof.rpc('decidir_cadastro', { p_aluno: id, p_aprovar: true, p_graduacao: 1, p_polo: 1 });
   }
   await sql('delete from mensalidades where pagador_id=any($1)', [[so.id, pai.id]]);
   await Promise.all([1, 2, 3].map(() => sql('select public.rotina_diaria()')));

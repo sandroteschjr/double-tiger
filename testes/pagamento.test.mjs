@@ -5,8 +5,8 @@ import { conta, alunoAtivo, mensalidade, mercadoPago, funcao, sql, db } from './
 const P = 7100, SEG = 'segredo-do-webhook';
 const mp = await mercadoPago(P);
 const env = { MP_BASE_URL: `http://127.0.0.1:${P}`, MP_ACCESS_TOKEN: 'TESTE', MP_WEBHOOK_SECRET: SEG, SEGREDO_ROTINA: 'rotina-secreta' };
-const [pix, web, ges, rot] = await Promise.all(['criar-pix', 'webhook-mercadopago', 'gestor-mensalidade', 'rotina'].map((n, i) => funcao(n, P + 1 + i, env)));
-after(() => { mp.fechar(); [pix, web, ges, rot].forEach((f) => f.fechar()); return db.end(); });
+const [pix, web, ges, rot, vou] = await Promise.all(['criar-pix', 'webhook-mercadopago', 'gestor-mensalidade', 'rotina', 'usar-voucher'].map((n, i) => funcao(n, P + 1 + i, env)));
+after(() => { mp.fechar(); [pix, web, ges, rot, vou].forEach((f) => f.fechar()); return db.end(); });
 const gestor = await conta('Gestora Pix', { gestor: true }), prof = await conta('Professor Pix', { professor: true });
 const post = async (f, body, token) => { const r = await fetch(f.url, { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) }); return { st: r.status, j: await r.json() }; };
 const pagador = async (n, dias, v) => { const u = await alunoAtivo(prof, n); await u.rpc('salvar_cpf', { p_cpf: '52998224725' }); return { ...u, m: await mensalidade(u, dias, v) }; };
@@ -89,6 +89,15 @@ test('devolução e contestação tiram o mês de "paga"', async () => {
   mp.aprovar(id); await aviso(id); assert.equal(await st(u.m), 'paga');
   assert.equal((await post(ges, { id: g.j.id, acao: 'devolver' }, gestor.token)).st, 200); assert.equal(await st(u.m), 'estornada');
   await aviso(id); assert.equal(await st(u.m), 'estornada');
+});
+
+test('voucher cancela o Pix antigo e o novo sai com o valor certo', async () => {
+  const u = await pagador('Usa Voucher', 2); const g = await post(pix, { mensalidade: u.m }, u.token); const id = await mpId(g.j.id);
+  const c = await gestor.rpc('criar_voucher', { p: { valor: 3000, usos: 5 } });
+  assert.equal((await post(vou, { mensalidade: u.m, codigo: c })).st, 401); assert.equal((await post(vou, { mensalidade: u.m, codigo: 'ERRADO' }, u.token)).st, 400);
+  assert.equal((await post(vou, { mensalidade: u.m, codigo: c }, u.token)).j.valor, 7000); assert.equal(mp.pagos.get(id).status, 'cancelled');
+  const n = await post(pix, { mensalidade: u.m }, u.token); assert.equal(n.j.valor, 7000); const idn = await mpId(n.j.id); assert.equal(mp.pagos.get(idn).transaction_amount, 70);
+  mp.aprovar(idn); await aviso(idn); assert.equal(await st(u.m), 'paga');
 });
 
 test('dinheiro registrado cancela o Pix aberto; aluno e professor não registram', async () => {

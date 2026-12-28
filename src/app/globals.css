@@ -74,6 +74,8 @@ button,input,select,textarea { font:inherit; color:inherit; }
 .mensal { background:var(--laranja); color:var(--preto); border-radius:14px; padding:20px; display:grid; gap:14px; } .mensal .valor { font:700 60px/1 var(--titulo); font-variant-numeric:tabular-nums; } .mensal .botao { background:var(--preto); border-color:var(--preto); color:#fff; }
 .mensal.ok { background:var(--preto); color:#fff; border:1px solid var(--linha); }
 .pix { display:grid; gap:16px; justify-items:stretch; } .pix img { width:240px; max-width:100%; justify-self:center; background:#fff; padding:12px; border-radius:8px; image-rendering:pixelated; } .pix code { display:block; padding:12px; border:1px solid var(--linha); border-radius:8px; background:var(--fundo); overflow-wrap:anywhere; font-size:14px; max-height:92px; overflow:auto; }
+.voucher { font:700 34px/1.2 var(--titulo); letter-spacing:3px; text-align:center; padding:16px; border:2px dashed var(--laranja); border-radius:12px; overflow-wrap:anywhere; user-select:all; }
+.mensal .botao.fraco { background:transparent; color:var(--preto); }
 .numeros { display:grid; grid-template-columns:repeat(3,1fr); border-block:1px solid var(--linha); margin:0; } .numeros div { padding:14px 8px; } .numeros div + div { border-left:1px solid var(--linha); } .numeros dt { color:var(--fraco); font-size:15px; } .numeros dd { margin:0; font:700 26px var(--titulo); font-variant-numeric:tabular-nums; }
 
 .numeros.caixa { grid-template-columns:1fr 1fr; } .caixa div:first-child { grid-column:1/-1; border-bottom:1px solid var(--linha); } .caixa div:first-child dd { font-size:40px; } .caixa div:nth-child(2) { border-left:0; }

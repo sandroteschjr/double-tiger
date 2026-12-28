@@ -58,13 +58,13 @@ export function Foto({ caminho, nome, balde = 'fotos', classe = 'foto' }: { cami
 
 /** A faixa do aluno, com a cor da graduação. Nas pretas, um risco branco por Dan. */
 export function Faixa({ g }: { g: Graduacao | null }) {
-  if (!g) return <div className="faixa vaga">A faixa aparece aqui depois da aprovação</div>;
+  if (!g) return <div className="faixa vaga">A faixa aparece aqui depois da autorização</div>;
   const fundo = g.cor2 ? `linear-gradient(${g.cor} 50%, ${g.cor2} 50%)` : g.cor;
   return <div className="faixa" style={{ background: fundo }} role="img" aria-label={g.nome}>{g.dan && <span className="dans">{Array.from({ length: g.dan }, (_, i) => <i key={i} />)}</span>}</div>;
 }
 export function Selo({ s }: { s: string | null }) {
-  const t: Record<string, [string, string]> = { em_dia: ['Em dia', 'bom'], em_atraso: ['Em atraso', 'ruim'], em_analise: ['Em análise', 'medio'], pendente: ['Aguardando professor', 'medio'],
-    aguardando_responsavel: ['Aguardando responsável', 'medio'], recusado: ['Recusado', 'ruim'], inativo: ['Inativo', 'neutro'], paga: ['Paga', 'bom'], aberta: ['Em aberto', 'medio'], cancelada: ['Cancelada', 'neutro'],
+  const t: Record<string, [string, string]> = { em_dia: ['Em dia', 'bom'], em_atraso: ['Em atraso', 'ruim'], em_analise: ['Em análise', 'medio'], 
+    aguardando_responsavel: ['Aguardando responsável', 'medio'], inativo: ['Inativo', 'neutro'], paga: ['Paga', 'bom'], aberta: ['Em aberto', 'medio'], cancelada: ['Cancelada', 'neutro'],
     estornada: ['Devolvida', 'neutro'], contestada: ['Contestada', 'ruim'] };
   const [txt, c] = t[s ?? ''] ?? [s, 'neutro'];
   return s ? <span className={`selo ${c}`}>{txt}</span> : null;

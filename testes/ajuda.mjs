@@ -30,7 +30,6 @@ export const ficha = (nome, idade, x = {}) => ({ nome, nascimento: anosAtras(ida
 export async function alunoAtivo(prof, nome, x) {
   const u = await conta(nome, x);
   const aluno = await u.rpc('cadastrar_aluno', { p: ficha(nome, 25) });
-  await prof.rpc('decidir_cadastro', { p_aluno: aluno, p_aprovar: true, p_graduacao: 3, p_polo: 1 });
   return { ...u, aluno };
 }
 /** Cria uma mensalidade em aberto com vencimento a N dias de hoje, sem depender do dia em que o teste roda. */
